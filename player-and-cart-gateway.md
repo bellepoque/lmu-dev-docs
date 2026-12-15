@@ -228,7 +228,13 @@ type CartGatewayV4 = {
   // Apply discount/promo codes to the cart. Without it, FLASH-SALE DISCOUNTS WILL NOT APPLY
   // (the shopper is charged full price even when a live flash sale is running).
   // `codes` holds only the codes to add: keep the ones already on the cart (see 2.5).
-  addPromoCodes?(codes: string[]): Promise<void>;
+  // `options.codesToDrop` names the codes of the live's ended flash sales: remove the ones the cart
+  // holds (see 2.5). The player always passes `options`; a gateway written before it can ignore it.
+  addPromoCodes?(codes: string[], options?: AddPromoCodesOptionsV4): Promise<void>;
+
+  // Set to true once addPromoCodes removes `options.codesToDrop`: the player then also calls it
+  // when it only has codes to drop, with `codes` empty (see 2.5).
+  dropsPromoCodes?: boolean;
 
   // Marked optional in the type for backward-compatibility, but you SHOULD implement it.
   // Attach a Live Me Up user id to the cart. Without it, SALE ATTRIBUTION IS BROKEN
@@ -246,6 +252,10 @@ type AddToCartParamsV4 = {
 
 type AddToCartResponseV4 = {
   lineId: string;        // your cart's identifier for the created line
+};
+
+type AddPromoCodesOptionsV4 = {
+  codesToDrop: string[]; // codes of the live's ended flash sales; may include codes the cart lacks
 };
 
 type UpdateQuantitiesParamsV4 = {
@@ -284,6 +294,7 @@ Skipping them does not crash the player, but it silently disables features:
 | `addToCart`, `getContent`, `updateQuantities`, `validateCart` | Core cart will not work — these are mandatory.                                          |
 | `flagLineForSaleTracking`                                     | Per-line video sale attribution is lost (see 2.4). Implement if possible.               |
 | `addPromoCodes`                                               | **Flash-sale discounts never apply** — shoppers pay full price during live flash sales. |
+| `codesToDrop` and `dropsPromoCodes`                           | The codes of ended flash sales stay on the cart (see 2.5).                              |
 | `tagCartWithUserId`                                           | **Sale attribution is broken** — purchases can't be linked to the viewer/live session.  |
 | `supportsSellingPlans`                                        | Subscriptions are never offered — shoppers can only buy once (see 2.7).                 |
 
@@ -396,14 +407,19 @@ window.LiveMeUpCartGatewayV4 = {
   },
 
   // Optional:
-  async addPromoCodes(codes) {
+  dropsPromoCodes: true, // addPromoCodes below removes options.codesToDrop
+
+  async addPromoCodes(codes, { codesToDrop = [] } = {}) {
     // The player passes only the codes to add: send the ones already on the cart along with them,
-    // or a second flash-sale product would drop the first one's discount.
+    // or a second flash-sale product would drop the first one's discount. Leave out only the codes
+    // of the live's ended flash sales.
     const cartRes = await fetch(`${ROOT}cart.js`);
     if (!cartRes.ok) throw new Error(`addPromoCodes failed: ${cartRes.status}`);
     const cart = await cartRes.json();
     const existingCodes = (cart.discount_codes ?? []).map((d) => d.code);
-    const mergedCodes = [...new Set([...existingCodes, ...codes])];
+    const heldCodes = existingCodes.filter((code) => !codesToDrop.includes(code));
+    if (codes.length === 0 && heldCodes.length === existingCodes.length) return; // nothing to change
+    const mergedCodes = [...new Set([...heldCodes, ...codes])];
 
     const res = await fetch(`${ROOT}cart/update.js`, {
       method: 'POST',
@@ -425,7 +441,22 @@ window.LiveMeUpCartGatewayV4 = {
 ```
 
 On the Storefront API, `cartDiscountCodesUpdate` replaces all the cart's codes too: read the cart's
-`discountCodes { code }` and pass them along with the new ones.
+`discountCodes { code }` and pass them along with the new ones, minus `codesToDrop`.
+
+**Ended flash-sale codes (`codesToDrop`).** Each flash sale has its own code, and a live can run several.
+An ended one's code discounts nothing, but it stays on the cart, and Shopify accepts a limited number of
+discount codes per order. So when it calls `addPromoCodes` after an add to cart or a quantity change, the
+player names in `options.codesToDrop` the codes of the live's ended flash sales:
+
+- A sold-out flash sale's code at once; a stopped or timed-out one's a minute past its end, so that a viewer's
+  clock running ahead, or an extension made at the last second, does not cost the shopper a valid code.
+- Only codes of the live the player shows. Remove the ones the cart holds, and keep every other code, even
+  one the player never passed you: it may be the merchant's own, or a code from another live.
+
+The player does not call the gateway when a flash sale ends: an ended code leaves the cart at the shopper's
+next add or quantity change. A gateway without `dropsPromoCodes: true` is called only when there are codes
+to add, so the codes to drop wait for such a call. A gateway that takes `codes` alone keeps working, and
+ended codes simply stay on the cart.
 
 ### 2.6 Bare-minimum gateway (degraded — not recommended)
 
@@ -486,6 +517,8 @@ Subscriptions need the Scale plan or above, and only recurring selling plans are
 - [ ] **Implement the "optional" gateway methods too.** `addPromoCodes` (flash-sale discounts) and
   `tagCartWithUserId` (sale attribution) are optional only for backward-compat — skip them and those
   features silently break.
+- [ ] **Drop ended flash-sale codes:** in `addPromoCodes`, remove the cart's codes listed in
+  `options.codesToDrop`, keep every other one, and set `dropsPromoCodes: true`.
 - [ ] **Set the `_lmu_video_id` line-item property** (or your equivalent) from `videoId` for sale
   attribution.
 - [ ] **Selling plans:** set `supportsSellingPlans: true`, pass `sellingPlanId` to your cart in

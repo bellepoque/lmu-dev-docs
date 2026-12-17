@@ -163,8 +163,8 @@ You never hard-code ids. Each widget reads them from a data source:
 - **Upcoming events & published replays:** the Live Shopping Page data — either the metafield-backed theme
   block or the `GET https://api.livemeup.io/v2/landing-page` endpoint (see the [Live Shopping Page
   guide](live-shopping-page.md)).
-- **Replay for a specific product:** the product metafield
-  `app--5813997--last_replay_with_product_highlighted` (see the [Pop Me Up guide](pop-me-up-widget.md)).
+- **Replay for a specific product:** the product metafield `app--5813997` / key
+  `last_replay_with_product_highlighted` (see the [Pop Me Up guide](pop-me-up-widget.md)).
 - **A curated playlist:** the `media_collections` metafield (see the [Playlist guide](playlist-widget.md)).
 
 ---

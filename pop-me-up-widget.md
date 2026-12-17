@@ -62,22 +62,25 @@ Parse `value` as JSON to get `replayId` / `timecode` / `videoUrl`.
 
 ### The replay title & cover image — metaobject (optional)
 
-For a nicer presentation you can also resolve the replay's title and cover image from the `lmu_replay`
-**metaobject**, keyed by the `replayId` from the metafield:
+For a nicer presentation you can also resolve the replay's title and cover image from the
+`app--5813997--media` **metaobject**, keyed by the `replayId` from the metafield:
 
-- Metaobject type: `lmu_replay`, looked up by the `replayId` (it's the metaobject's handle)
+- Metaobject type: `app--5813997--media` (app-owned), looked up by the `replayId` (it's the metaobject's handle)
 - Fields used: `title` (string) and `image` (an image path)
 
 Resolve it with a second Storefront query (`$handle` is the `replayId` from the metafield):
 
 ```graphql
 query Replay($handle: String!) {
-  metaobject(handle: { type: "lmu_replay", handle: $handle }) {
+  metaobject(handle: { type: "app--5813997--media", handle: $handle }) {
     title: field(key: "title") { value }
     image: field(key: "image") { value }   # an image path — build the CDN URL below
   }
 }
 ```
+
+> `lmu_replay`, the type these docs used before, is deprecated and stops being written on **2027-03-15**: see the
+> [Metafields & Metaobjects Reference](shopify-metafields-metaobjects.md).
 
 The cover image is served through the image CDN. Build the URL as:
 
@@ -202,7 +205,7 @@ Clicking the widget launches the **player**, so on a headless storefront registe
 - [ ] Read the **product** metafield namespace `app--5813997`, key
   `last_replay_with_product_highlighted` (JSON: `{ replayId, timecode, videoUrl }`).
 - [ ] **Render nothing** if the metafield is absent or empty.
-- [ ] *(Optional)* Resolve the **`lmu_replay`** metaobject by `replayId` for `title` + cover `image`; build
+- [ ] *(Optional)* Resolve the **`app--5813997--media`** metaobject by `replayId` for `title` + cover `image`; build
   the cover via the image CDN (`250×250` bubble, `250×432` thumbnail). Otherwise use your own
   title/placeholder.
 - [ ] On click, `import('https://cdn.livemeup.io/player.esm.js')` and call `startPlayer(replayId, { t:

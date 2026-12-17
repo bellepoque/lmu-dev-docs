@@ -7,7 +7,8 @@ nav_order: 7
 # Metafields & Metaobjects Reference
 
 This document inventories every Shopify **metafield definition** and **metaobject definition** that the LiveMeUp app
-creates on client stores.
+sets up on client stores. All but the deprecated `lmu_replay` are app-owned and declared in the app's configuration, so
+Shopify keeps them identical on every store.
 
 ---
 
@@ -15,32 +16,37 @@ creates on client stores.
 
 | Kind       | Namespace / Type                  | Key                                    | Owner(s)                        | Data type              |
 |------------|-----------------------------------|----------------------------------------|---------------------------------|------------------------|
-| Metaobject | `lmu_replay`                      | —                                      | —                               | composite              |
+| Metaobject | `app--5813997--media`             | —                                      | —                               | composite              |
 | Metaobject | `app--5813997--media_collections` | —                                      | —                               | composite              |
 | Metafield  | `app--5813997`                    | `last_replay_with_product_highlighted` | PRODUCT                         | `json`                 |
 | Metafield  | `app--5813997--current_live`      | `event_infos`                          | SHOP                            | `json`                 |
 | Metafield  | `app--5813997--media_collections` | `media_collection`                     | PRODUCT, COLLECTION, SHOP, PAGE | `metaobject_reference` |
+| Metaobject | `lmu_replay` *(deprecated)*       | —                                      | —                               | composite              |
 
 ---
 
 ## Metaobjects
 
-### 1. Replay media — `lmu_replay`
+### 1. Replay media — `app--5813997--media`
 
-**Purpose:** Stores one shoppable-video replay as a storefront-readable object (thumbnail, replay id, title, chapter
-timecodes) so themes can render replays.
+**Purpose:** Stores one shoppable-video replay as a storefront-readable object (thumbnail, replay id, title) so themes
+can render replays.
 
-- **Type:** `lmu_replay`
+- **Type:** `app--5813997--media`
+- **Handle:** the replay id
 - **Access scopes:** storefront `PUBLIC_READ`
 
 **Fields**
 
-| Name      | Key         | Type                     | Required | Content                                                                                 |
-|-----------|-------------|--------------------------|----------|-----------------------------------------------------------------------------------------|
-| Image     | `image`     | `single_line_text_field` | yes      | Thumbnail / poster image URL                                                            |
-| Replay ID | `replay_id` | `single_line_text_field` | yes      | LiveMeUp replay identifier                                                              |
-| Title     | `title`     | `single_line_text_field` | yes      | Display title of the replay                                                             |
-| Timecodes | `timecodes` | `json`                   | yes      | Always empty (`[]` or `{}`) — kept for backward compatibility; no data is written to it |
+| Name      | Key         | Type                     | Required | Content                      |
+|-----------|-------------|--------------------------|----------|------------------------------|
+| Image     | `image`     | `single_line_text_field` | yes      | Thumbnail / poster image URL |
+| Replay ID | `replay_id` | `single_line_text_field` | yes      | LiveMeUp replay identifier   |
+| Title     | `title`     | `single_line_text_field` | yes      | Display title of the replay  |
+
+> **Deprecated: `lmu_replay`.** The merchant-owned type this one replaces holds the same entries, under the same
+> handles, plus an always-empty `timecodes` field. We stop writing it on **2027-03-15**: read `app--5813997--media`
+> instead.
 
 ---
 

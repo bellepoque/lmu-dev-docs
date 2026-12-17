@@ -54,7 +54,7 @@ type MediaCollection = {
 };
 
 type MediaInfo = {
-  mediaId: string;               // id of the replay/event (also resolves the lmu_replay metaobject)
+  mediaId: string;               // id of the replay/event (also the handle of its media metaobject)
   startTimestamp: number | null; // ms offset to start the preview/playback at
   endTimestamp: number | null;   // ms offset to stop at
   videoUrl: string;              // HLS (.m3u8) URL for the inline preview (Carousel style)
@@ -83,17 +83,20 @@ query Playlist {
 }
 ```
 
-Then resolve each item's **title and cover** from the `lmu_replay` metaobject (`$handle` is the item's
+Then resolve each item's **title and cover** from the `app--5813997--media` metaobject (`$handle` is the item's
 `mediaId`):
 
 ```graphql
 query Replay($handle: String!) {
-  metaobject(handle: { type: "lmu_replay", handle: $handle }) {
+  metaobject(handle: { type: "app--5813997--media", handle: $handle }) {
     title: field(key: "title") { value }
     image: field(key: "image") { value }   # an image path → build the CDN URL (see step 1 of "Building it")
   }
 }
 ```
+
+> `lmu_replay`, the type these docs used before, is deprecated and stops being written on **2027-03-15**: see the
+> [Metafields & Metaobjects Reference](shopify-metafields-metaobjects.md).
 
 ---
 
@@ -101,7 +104,7 @@ query Replay($handle: String!) {
 
 ### 1. Render the thumbnails
 
-Loop over `medias_infos`, resolving each `lmu_replay` for its `title` + `image`. Tag each clickable element
+Loop over `medias_infos`, resolving each media metaobject for its `title` + `image`. Tag each clickable element
 with its **0-based index** in the collection — that's the `startIndex` you'll open the player at.
 
 ```html
@@ -214,7 +217,7 @@ the [Player & Cart Gateway guide](player-and-cart-gateway.md).
 - [ ] Read the **`media_collections`** metafield (`app--5813997--media_collections` / `media_collection`)
   from the **correct owner** for the page (shop / product / collection / page).
 - [ ] Render nothing if the metafield is absent or empty.
-- [ ] For each item in `medias_infos`, resolve its **`lmu_replay`** metaobject (by `mediaId`) for `title` +
+- [ ] For each item in `medias_infos`, resolve its **`app--5813997--media`** metaobject (by `mediaId`) for `title` +
   `image`; build the cover via the image CDN.
 - [ ] Tag each clickable item with its **0-based index** in the collection.
 - [ ] On click, `import('https://cdn.livemeup.io/player.esm.js')` and call
